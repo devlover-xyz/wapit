@@ -64,9 +64,13 @@ let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const tmp = STATE_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(state));
-    fs.renameSync(tmp, STATE_FILE);
+    try {
+      const tmp = STATE_FILE + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(state));
+      fs.renameSync(tmp, STATE_FILE);
+    } catch (e) {
+      console.error(`WAPit: could not save state: ${e.message}`);
+    }
   }, 200);
 }
 
@@ -749,7 +753,7 @@ server.listen(PORT, HOST, () => {
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
     clearTimeout(saveTimer);
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state));
+    try { fs.writeFileSync(STATE_FILE, JSON.stringify(state)); } catch {}
     process.exit(0);
   });
 }

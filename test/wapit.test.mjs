@@ -43,10 +43,14 @@ before(async () => {
   throw new Error('WAPit did not start');
 });
 
-after(() => {
-  server?.kill();
-  hookServer?.close();
-  fs.rmSync(dataDir, { recursive: true, force: true });
+after(async () => {
+  if (server && server.exitCode === null) {
+    const exited = new Promise((resolve) => server.once('exit', resolve));
+    server.kill();
+    await exited;
+  }
+  await new Promise((resolve) => hookServer?.close(resolve) ?? resolve());
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 const waitForHook = async (predicate) => {
