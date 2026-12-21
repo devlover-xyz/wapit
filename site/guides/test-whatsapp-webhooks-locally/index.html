@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Test WhatsApp Webhooks Locally (WAHA, Cloud API, Fonnte) · WAPit</title>
+<meta name="description" content="Test incoming WhatsApp messages on localhost without ngrok or a real phone. Send signed WAHA, WhatsApp Cloud API and OpenWA webhooks from fake numbers, and verify the HMAC signature in Laravel and Node.js.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://devlover-xyz.github.io/wapit/guides/test-whatsapp-webhooks-locally/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WAPit">
+<meta property="og:title" content="How to test WhatsApp webhooks locally">
+<meta property="og:description" content="Test incoming WhatsApp messages on localhost without ngrok or a real phone. Send signed WAHA, WhatsApp Cloud API and OpenWA webhooks from fake numbers, and verify the HMAC signature in Laravel and Node.js.">
+<meta property="og:image" content="https://devlover-xyz.github.io/wapit/og.png">
+<meta property="og:url" content="https://devlover-xyz.github.io/wapit/guides/test-whatsapp-webhooks-locally/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b141a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How to test WhatsApp webhooks locally",
+  "description": "Test incoming WhatsApp messages on localhost without ngrok or a real phone. Send signed WAHA, WhatsApp Cloud API and OpenWA webhooks from fake numbers, and verify the HMAC signature in Laravel and Node.js.",
+  "url": "https://devlover-xyz.github.io/wapit/guides/test-whatsapp-webhooks-locally/",
+  "image": "https://devlover-xyz.github.io/wapit/og.png",
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21",
+  "author": {
+   "@type": "Organization",
+   "name": "devlover-xyz",
+   "url": "https://github.com/devlover-xyz"
+  },
+  "publisher": {
+   "@type": "Organization",
+   "name": "WAPit",
+   "url": "https://devlover-xyz.github.io/wapit/"
+  },
+  "mainEntityOfPage": "https://devlover-xyz.github.io/wapit/guides/test-whatsapp-webhooks-locally/",
+  "inLanguage": "en"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "WAPit",
+    "item": "https://devlover-xyz.github.io/wapit/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Guides",
+    "item": "https://devlover-xyz.github.io/wapit/guides/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "How to test WhatsApp webhooks locally",
+    "item": "https://devlover-xyz.github.io/wapit/guides/test-whatsapp-webhooks-locally/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<nav><div class="in"><a class="logo" href="../../">💬 WAPit</a><a href="../">Guides</a><a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">Docs</a><a href="https://github.com/devlover-xyz/wapit">GitHub</a></div></nav>
+<main>
+<div class="crumbs"><a href="../../">WAPit</a> / <a href="../">Guides</a></div>
+<article>
+<h1>How to test WhatsApp webhooks locally</h1>
+<p class="lead">Incoming-message webhooks are the hardest part of a WhatsApp integration to test: you need a public URL, a real phone and someone to type. Here's how to do it entirely on localhost, with properly signed payloads.</p>
+<div class="meta">Updated December 21, 2026 · WAPit 0.1</div>
+
+<div class="toc"><b>On this page</b><ol>
+<li><a href="#problem">The usual way, and why it hurts</a></li>
+<li><a href="#setup">Set up a fake gateway</a></li>
+<li><a href="#register">Register your webhook</a></li>
+<li><a href="#reply">Reply from a fake number</a></li>
+<li><a href="#verify">Verify the signature</a></li>
+<li><a href="#automate">Automate it in tests</a></li>
+</ol></div>
+
+<h2 id="problem">The usual way, and why it hurts</h2>
+<p>To receive a WhatsApp webhook on your laptop you'd normally expose it with a tunnel (ngrok, Cloudflare Tunnel), register the tunnel URL at your gateway, and send a message from a second phone. Every restart changes the URL, and you can't run any of it in CI.</p>
+<p>A fake gateway turns this around: the "gateway" runs next to your app, so it can call <code>http://localhost</code> directly, and you type the customer's messages in a browser.</p>
+
+<h2 id="setup">1. Set up a fake gateway</h2>
+<pre><code>docker run -d --name wapit -p 3025:3025 \
+  --add-host host.docker.internal:host-gateway \
+  ghcr.io/devlover-xyz/wapit</code></pre>
+<p>Point your app's gateway URL at <code>http://localhost:3025</code> and send it one message, so its instance appears in the inbox. Instances are created automatically from the WAHA session, Fonnte token, Dripsender API key or Cloud API phone number ID.</p>
+
+<h2 id="register">2. Register your webhook</h2>
+<p>Open the instance's ⚙️ settings and add your webhook URL and secret:</p>
+<ul>
+<li><b>App on the host, WAPit in Docker:</b> <code>http://host.docker.internal:8000/webhooks/whatsapp</code></li>
+<li><b>Both on the host:</b> <code>http://localhost:8000/webhooks/whatsapp</code></li>
+</ul>
+<p>WAHA clients can also register the webhook themselves, exactly like against real WAHA:</p>
+<pre><code>PUT /api/sessions/my-app
+{
+  "name": "my-app",
+  "config": {
+    "webhooks": [{ "url": "http://localhost:8000/webhooks/waha", "events": ["message"], "hmac": { "key": "s3cret" } }]
+  }
+}</code></pre>
+
+<h2 id="reply">3. Reply from a fake number</h2>
+<p>Open any chat, or click <b>＋ Fake</b> to create a new contact, and type a message. You can attach images and PDFs too. WAPit sends the webhook in the provider's format and shows the result under the bubble: <code>✔ webhook 200 · 12 ms</code>, or the error your app returned.</p>
+<p>The <b>API &amp; webhook log</b> shows the full payload and your app's response. Double-click any message to see its raw JSON.</p>
+
+<h2 id="verify">4. Verify the signature</h2>
+<p>WAPit signs webhooks the way each provider does, so your verification code is tested too.</p>
+<table>
+<tr><th>Provider</th><th>Header</th><th>Algorithm</th></tr>
+<tr><td>WAHA</td><td><code>X-Webhook-Hmac</code></td><td>HMAC-SHA512 of the raw body, hex</td></tr>
+<tr><td>WhatsApp Cloud API</td><td><code>X-Hub-Signature-256</code></td><td><code>sha256=</code> + HMAC-SHA256 with the App Secret</td></tr>
+<tr><td>OpenWA</td><td><code>X-OpenWA-Signature</code></td><td><code>sha256=</code> + HMAC-SHA256</td></tr>
+</table>
+
+<h3>Laravel (WAHA)</h3>
+<pre><code>public function __invoke(Request $request)
+{
+    $expected = hash_hmac('sha512', $request->getContent(), config('services.waha.webhook_secret'));
+    abort_unless(hash_equals($expected, (string) $request->header('X-Webhook-Hmac')), 401);
+
+    if ($request->input('event') === 'message' &amp;&amp; ! $request->boolean('payload.fromMe')) {
+        $from = Str::before($request->input('payload.from'), '@');
+        $text = $request->input('payload.body');
+        // handle the incoming message…
+    }
+
+    return response()->noContent();
+}</code></pre>
+
+<h3>Node.js / Express (Cloud API)</h3>
+<pre><code>import crypto from 'node:crypto';
+import express from 'express';
+
+const app = express();
+
+app.post('/webhooks/whatsapp', express.raw({ type: 'application/json' }), (req, res) => {
+  const expected = 'sha256=' + crypto.createHmac('sha256', process.env.META_APP_SECRET).update(req.body).digest('hex');
+  const given = req.get('X-Hub-Signature-256') ?? '';
+  if (given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+    return res.sendStatus(401);
+  }
+
+  const value = JSON.parse(req.body).entry[0].changes[0].value;
+  for (const message of value.messages ?? []) {
+    console.log(message.from, message.text?.body);
+  }
+  res.sendStatus(200);
+});</code></pre>
+<div class="note">Always compute the HMAC over the <b>raw</b> request body. Re-serialising parsed JSON changes whitespace and breaks the signature, both in WAPit and in production.</div>
+
+<h2 id="automate">5. Automate it in tests</h2>
+<p>Simulate a customer from a test with one request. The response comes back after your webhook has answered, so you can assert right away:</p>
+<pre><code>curl -X POST http://localhost:3025/wapit/v1/inbound \
+  -H 'content-type: application/json' \
+  -d '{"instance":"waha:my-app","phone":"6281234567890","name":"Sarah","text":"STOP"}'</code></pre>
+<p>The response includes the webhook results (<code>status</code>, <code>ok</code>, <code>response</code>), so a test can fail clearly when the handler returns an error.</p>
+
+</article>
+<div class="cta">
+<h2>Try WAPit</h2>
+<p>Free and open source (MIT). One command:</p>
+<pre><code>docker run -d -p 3025:3025 ghcr.io/devlover-xyz/wapit</code></pre>
+<p><a href="https://github.com/devlover-xyz/wapit">Star it on GitHub</a> · <a href="../../">Back to the homepage</a></p>
+</div>
+<h2 style="font-size:22px">More guides</h2>
+<div class="more"><a href="../test-whatsapp-otp-locally/">How to test WhatsApp OTP &amp; notifications locally →</a><a href="../whatsapp-cloud-api-mock/">A local mock server for the WhatsApp Cloud API →</a></div>
+</main>
+<footer>💬 WAPit · MIT License · Not affiliated with WhatsApp or Meta.</footer>
+</body>
+</html>

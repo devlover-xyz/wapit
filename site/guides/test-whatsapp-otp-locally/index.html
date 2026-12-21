@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Test WhatsApp OTP &amp; Notifications Locally (Without a Phone) · WAPit</title>
+<meta name="description" content="Stop sending WhatsApp OTPs to your own phone. Capture every WhatsApp message your app sends in a local inbox, and assert on OTP codes in automated tests. Works with Laravel, Node.js, WAHA, Fonnte and the Cloud API.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://devlover-xyz.github.io/wapit/guides/test-whatsapp-otp-locally/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WAPit">
+<meta property="og:title" content="How to test WhatsApp OTP and notifications locally">
+<meta property="og:description" content="Stop sending WhatsApp OTPs to your own phone. Capture every WhatsApp message your app sends in a local inbox, and assert on OTP codes in automated tests. Works with Laravel, Node.js, WAHA, Fonnte and the Cloud API.">
+<meta property="og:image" content="https://devlover-xyz.github.io/wapit/og.png">
+<meta property="og:url" content="https://devlover-xyz.github.io/wapit/guides/test-whatsapp-otp-locally/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b141a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How to test WhatsApp OTP and notifications locally",
+  "description": "Stop sending WhatsApp OTPs to your own phone. Capture every WhatsApp message your app sends in a local inbox, and assert on OTP codes in automated tests. Works with Laravel, Node.js, WAHA, Fonnte and the Cloud API.",
+  "url": "https://devlover-xyz.github.io/wapit/guides/test-whatsapp-otp-locally/",
+  "image": "https://devlover-xyz.github.io/wapit/og.png",
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21",
+  "author": {
+   "@type": "Organization",
+   "name": "devlover-xyz",
+   "url": "https://github.com/devlover-xyz"
+  },
+  "publisher": {
+   "@type": "Organization",
+   "name": "WAPit",
+   "url": "https://devlover-xyz.github.io/wapit/"
+  },
+  "mainEntityOfPage": "https://devlover-xyz.github.io/wapit/guides/test-whatsapp-otp-locally/",
+  "inLanguage": "en"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "WAPit",
+    "item": "https://devlover-xyz.github.io/wapit/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Guides",
+    "item": "https://devlover-xyz.github.io/wapit/guides/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "How to test WhatsApp OTP and notifications locally",
+    "item": "https://devlover-xyz.github.io/wapit/guides/test-whatsapp-otp-locally/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<nav><div class="in"><a class="logo" href="../../">💬 WAPit</a><a href="../">Guides</a><a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">Docs</a><a href="https://github.com/devlover-xyz/wapit">GitHub</a></div></nav>
+<main>
+<div class="crumbs"><a href="../../">WAPit</a> / <a href="../">Guides</a></div>
+<article>
+<h1>How to test WhatsApp OTP and notifications locally</h1>
+<p class="lead">Sending one-time passwords and order updates to your own phone gets old fast. Here's how to catch every WhatsApp message your app sends in a local inbox, and read OTP codes from your tests.</p>
+<div class="meta">Updated December 21, 2026 · WAPit 0.1</div>
+
+<div class="toc"><b>On this page</b><ol>
+<li><a href="#why">Why not test with a real number?</a></li>
+<li><a href="#run">Run a fake WhatsApp gateway</a></li>
+<li><a href="#point">Point your app at it</a></li>
+<li><a href="#see">See the OTP in the inbox</a></li>
+<li><a href="#tests">Read the OTP in automated tests</a></li>
+<li><a href="#errors">Test what happens when sending fails</a></li>
+</ol></div>
+
+<h2 id="why">Why not test with a real number?</h2>
+<p>Testing WhatsApp flows against a real gateway and a real phone has a few problems:</p>
+<ul>
+<li><b>It's slow.</b> You wait for the message, unlock your phone and type the code back.</li>
+<li><b>It can leak.</b> One wrong seed record and a real customer gets your test notification.</li>
+<li><b>It costs money</b> on paid gateways and the Cloud API, and can get your number flagged for spam.</li>
+<li><b>It doesn't work in CI</b>: there's no phone on a build server.</li>
+</ul>
+<p>For email, developers solved this long ago with tools like Mailpit: a fake SMTP server with a web inbox. <a href="../../">WAPit</a> does the same for WhatsApp. It imitates the HTTP API of your WhatsApp gateway and keeps every message in a WhatsApp-style inbox.</p>
+
+<h2 id="run">1. Run a fake WhatsApp gateway</h2>
+<pre><code>docker run -d --name wapit -p 3025:3025 -v wapit-data:/data ghcr.io/devlover-xyz/wapit</code></pre>
+<p>No Docker? With Node.js 20+:</p>
+<pre><code>npx github:devlover-xyz/wapit</code></pre>
+<p>Open <code>http://localhost:3025</code>. The inbox is empty until your app sends something.</p>
+
+<h2 id="point">2. Point your app at it</h2>
+<p>You don't change any code. Only the base URL of your gateway changes, in your development environment:</p>
+<table>
+<tr><th>Gateway</th><th>Development setting</th></tr>
+<tr><td>WAHA</td><td><code>WAHA_URL=http://localhost:3025</code></td></tr>
+<tr><td>Fonnte</td><td><code>http://localhost:3025/send</code> instead of <code>https://api.fonnte.com/send</code></td></tr>
+<tr><td>Dripsender</td><td><code>http://localhost:3025/send</code></td></tr>
+<tr><td>OpenWA</td><td><code>http://localhost:3025</code></td></tr>
+<tr><td>WhatsApp Cloud API</td><td><code>http://localhost:3025</code> instead of <code>https://graph.facebook.com</code></td></tr>
+</table>
+
+<h3>Laravel example (WAHA)</h3>
+<pre><code># .env (local only)
+WAHA_URL=http://localhost:3025
+WAHA_SESSION=my-app
+WAHA_API_KEY=anything</code></pre>
+<pre><code>// app/Services/WhatsApp.php
+public function send(string $phone, string $text): void
+{
+    Http::baseUrl(config('services.waha.url'))
+        ->withHeaders(['X-Api-Key' => config('services.waha.key')])
+        ->post('api/sendText', [
+            'session' => config('services.waha.session'),
+            'chatId' => preg_replace('/\D/', '', $phone).'@c.us',
+            'text' => $text,
+        ])
+        ->throw();
+}</code></pre>
+
+<h3>Node.js example (Fonnte)</h3>
+<pre><code>const FONNTE_URL = process.env.FONNTE_URL ?? 'https://api.fonnte.com';
+
+await fetch(`${FONNTE_URL}/send`, {
+  method: 'POST',
+  headers: { Authorization: process.env.FONNTE_TOKEN },
+  body: new URLSearchParams({ target: '081234567890', message: `Your OTP is ${code}` }),
+});</code></pre>
+
+<div class="note"><b>Tip:</b> if the gateway URL is hard-coded in your app, move it into config first. It's a one-line change, and it's what lets you swap in WAPit locally and the real gateway in production.</div>
+
+<h2 id="see">3. See the OTP in the inbox</h2>
+<p>Trigger a login or sign-up in your app. The message appears in WAPit immediately, in a chat named after the recipient's number, with WhatsApp formatting (<code>*bold*</code>, <code>_italic_</code>) rendered the way users will see it.</p>
+<img src="../../screenshot.png" alt="WAPit inbox showing WhatsApp messages captured from an app" loading="lazy" width="1280" height="720">
+
+<h2 id="tests">4. Read the OTP in automated tests</h2>
+<p>WAPit has a small REST API, so an end-to-end test can read the code your app just sent:</p>
+<pre><code>// Playwright
+test('logs in with a WhatsApp OTP', async ({ page, request }) => {
+  await request.delete('http://localhost:3025/wapit/v1/messages?instance=my-app');
+
+  await page.goto('/login');
+  await page.fill('[name=phone]', '081234567890');
+  await page.click('text=Send code');
+
+  const res = await request.get('http://localhost:3025/wapit/v1/messages?instance=my-app&amp;phone=081234567890&amp;direction=out');
+  const [message] = await res.json();
+  const code = message.body.match(/\d{6}/)[0];
+
+  await page.fill('[name=code]', code);
+  await page.click('text=Verify');
+  await expect(page).toHaveURL('/dashboard');
+});</code></pre>
+<p>The same works from PHPUnit, Pytest or any HTTP client. Phone numbers can be written as <code>0812…</code>, <code>+62 812…</code> or <code>62812…</code>. See the <a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">REST API reference</a>.</p>
+
+<h2 id="errors">5. Test what happens when sending fails</h2>
+<p>Real gateways go down. Open the instance's ⚙️ settings in WAPit and turn on <b>failure mode</b>: every send returns an error. Check that your app retries, falls back to email, or shows a helpful message instead of a blank page.</p>
+
+</article>
+<div class="cta">
+<h2>Try WAPit</h2>
+<p>Free and open source (MIT). One command:</p>
+<pre><code>docker run -d -p 3025:3025 ghcr.io/devlover-xyz/wapit</code></pre>
+<p><a href="https://github.com/devlover-xyz/wapit">Star it on GitHub</a> · <a href="../../">Back to the homepage</a></p>
+</div>
+<h2 style="font-size:22px">More guides</h2>
+<div class="more"><a href="../test-whatsapp-webhooks-locally/">How to test WhatsApp webhooks locally →</a><a href="../whatsapp-cloud-api-mock/">A local mock server for the WhatsApp Cloud API →</a></div>
+</main>
+<footer>💬 WAPit · MIT License · Not affiliated with WhatsApp or Meta.</footer>
+</body>
+</html>

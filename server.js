@@ -499,7 +499,7 @@ route('POST', /^\/(v\d+\.\d+)\/([^/]+)\/messages\/?$/, 'cloud', (m, b) => {
     ...(b.interactive?.action?.buttons || []).map((x) => `[ ${x.reply?.title || x.title} ]`)].filter(Boolean).join('\n');
   else if (b[t]) {
     const o = b[t];
-    const stored = o.id && state.messages.find((x) => x.mediaId === o.id)?.media;
+    const stored = o.id && (state.uploads?.[o.id] || state.messages.find((x) => x.mediaId === o.id)?.media);
     media = stored || mediaFrom({ url: o.link, filename: o.filename });
     body = o.caption || '';
   }

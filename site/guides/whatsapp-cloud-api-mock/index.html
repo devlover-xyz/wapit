@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Cloud API Mock Server for Local Development &amp; Testing · WAPit</title>
+<meta name="description" content="Develop against the official WhatsApp Cloud API (Meta Graph API) without a test number. A free, open-source mock server for messages, templates, media and signed status webhooks.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://devlover-xyz.github.io/wapit/guides/whatsapp-cloud-api-mock/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WAPit">
+<meta property="og:title" content="A local mock server for the WhatsApp Cloud API">
+<meta property="og:description" content="Develop against the official WhatsApp Cloud API (Meta Graph API) without a test number. A free, open-source mock server for messages, templates, media and signed status webhooks.">
+<meta property="og:image" content="https://devlover-xyz.github.io/wapit/og.png">
+<meta property="og:url" content="https://devlover-xyz.github.io/wapit/guides/whatsapp-cloud-api-mock/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b141a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "A local mock server for the WhatsApp Cloud API",
+  "description": "Develop against the official WhatsApp Cloud API (Meta Graph API) without a test number. A free, open-source mock server for messages, templates, media and signed status webhooks.",
+  "url": "https://devlover-xyz.github.io/wapit/guides/whatsapp-cloud-api-mock/",
+  "image": "https://devlover-xyz.github.io/wapit/og.png",
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21",
+  "author": {
+   "@type": "Organization",
+   "name": "devlover-xyz",
+   "url": "https://github.com/devlover-xyz"
+  },
+  "publisher": {
+   "@type": "Organization",
+   "name": "WAPit",
+   "url": "https://devlover-xyz.github.io/wapit/"
+  },
+  "mainEntityOfPage": "https://devlover-xyz.github.io/wapit/guides/whatsapp-cloud-api-mock/",
+  "inLanguage": "en"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "WAPit",
+    "item": "https://devlover-xyz.github.io/wapit/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Guides",
+    "item": "https://devlover-xyz.github.io/wapit/guides/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "A local mock server for the WhatsApp Cloud API",
+    "item": "https://devlover-xyz.github.io/wapit/guides/whatsapp-cloud-api-mock/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<nav><div class="in"><a class="logo" href="../../">💬 WAPit</a><a href="../">Guides</a><a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">Docs</a><a href="https://github.com/devlover-xyz/wapit">GitHub</a></div></nav>
+<main>
+<div class="crumbs"><a href="../../">WAPit</a> / <a href="../">Guides</a></div>
+<article>
+<h1>A local mock server for the WhatsApp Cloud API</h1>
+<p class="lead">Meta's test numbers are limited and every message still goes to a real phone. If you just want to build and test your Cloud API integration, a local mock server is faster and works offline.</p>
+<div class="meta">Updated December 21, 2026 · WAPit 0.1</div>
+
+<div class="toc"><b>On this page</b><ol>
+<li><a href="#what">What gets emulated</a></li>
+<li><a href="#run">Run the mock</a></li>
+<li><a href="#send">Send messages</a></li>
+<li><a href="#webhooks">Incoming messages and statuses</a></li>
+<li><a href="#media">Media</a></li>
+<li><a href="#limits">Limitations</a></li>
+</ol></div>
+
+<h2 id="what">What gets emulated</h2>
+<table>
+<tr><th>Endpoint</th><th>Behaviour</th></tr>
+<tr><td><code>POST /{version}/{phone_number_id}/messages</code></td><td>Text, template, interactive, image, document, video, audio, sticker. Returns <code>messages[0].id</code> as a <code>wamid.…</code></td></tr>
+<tr><td><code>POST /{version}/{phone_number_id}/media</code></td><td>Multipart upload, returns a media <code>id</code></td></tr>
+<tr><td><code>GET /{version}/{media_id}</code></td><td>Returns the media <code>url</code>, <code>mime_type</code> and <code>file_size</code></td></tr>
+<tr><td>Webhooks</td><td><code>messages</code> and <code>statuses</code> (delivered, read) in Meta's envelope, signed with <code>X-Hub-Signature-256</code></td></tr>
+</table>
+<p>Any Graph API version (<code>v19.0</code>, <code>v21.0</code>, …) and any bearer token are accepted. Each <code>phone_number_id</code> gets its own inbox.</p>
+
+<h2 id="run">Run the mock</h2>
+<pre><code>docker run -d -p 3025:3025 ghcr.io/devlover-xyz/wapit</code></pre>
+<p>Make the Graph base URL configurable in your app and set it to the mock locally:</p>
+<pre><code># .env.local
+WHATSAPP_GRAPH_URL=http://localhost:3025
+WHATSAPP_PHONE_NUMBER_ID=109876543210
+WHATSAPP_TOKEN=anything</code></pre>
+
+<h2 id="send">Send messages</h2>
+<pre><code>const url = `${process.env.WHATSAPP_GRAPH_URL}/v21.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+
+const res = await fetch(url, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    messaging_product: 'whatsapp',
+    to: '6281234567890',
+    type: 'template',
+    template: {
+      name: 'order_confirmation',
+      language: { code: 'en_US' },
+      components: [{ type: 'body', parameters: [{ type: 'text', text: 'A-1042' }] }],
+    },
+  }),
+});
+
+const { messages } = await res.json(); // [{ id: 'wamid.…' }]</code></pre>
+<p>The message appears in the inbox. Templates are shown with their name, language and parameters, since the mock doesn't know your approved template text.</p>
+
+<h2 id="webhooks">Incoming messages and statuses</h2>
+<p>In the instance's ⚙️ settings, set your webhook URL and use your <b>App Secret</b> as the secret. WAPit then sends:</p>
+<ul>
+<li><b>Status updates</b>: <code>delivered</code> about a second after each send, and <code>read</code> when you open the chat in the inbox.</li>
+<li><b>Incoming messages</b> when you reply from the inbox or call <code>POST /wapit/v1/inbound</code>, including images and documents with a media <code>id</code>.</li>
+</ul>
+<pre><code>{
+  "object": "whatsapp_business_account",
+  "entry": [{ "id": "WAPIT_WABA", "changes": [{ "field": "messages", "value": {
+    "messaging_product": "whatsapp",
+    "metadata": { "display_phone_number": "6280012345678", "phone_number_id": "109876543210" },
+    "contacts": [{ "profile": { "name": "Sarah" }, "wa_id": "6281234567890" }],
+    "messages": [{ "from": "6281234567890", "id": "wamid.…", "timestamp": "1766300000", "type": "text", "text": { "body": "Hi!" } }]
+  } }] }]
+}</code></pre>
+<p>The webhook verification handshake (<code>GET</code> with <code>hub.challenge</code>) isn't needed, because you configure the URL directly.</p>
+
+<h2 id="media">Media</h2>
+<p>Download incoming media the same way as in production: <code>GET /{version}/{media_id}</code> returns a <code>url</code>, and fetching that URL returns the file. Outgoing media can use a public <code>link</code> or an <code>id</code> from <code>POST /media</code>.</p>
+
+<h2 id="limits">Limitations</h2>
+<ul>
+<li>Template bodies aren't rendered, and there's no template approval flow.</li>
+<li>No business-management endpoints (phone numbers, profiles, analytics).</li>
+<li>No rate limits or 24-hour session rules, so test those against Meta's sandbox before launch.</li>
+</ul>
+<p>Missing something you use? Unknown endpoints return 404 and appear in the API log. <a href="https://github.com/devlover-xyz/wapit/issues">Open an issue</a> with the request, or send a pull request.</p>
+
+</article>
+<div class="cta">
+<h2>Try WAPit</h2>
+<p>Free and open source (MIT). One command:</p>
+<pre><code>docker run -d -p 3025:3025 ghcr.io/devlover-xyz/wapit</code></pre>
+<p><a href="https://github.com/devlover-xyz/wapit">Star it on GitHub</a> · <a href="../../">Back to the homepage</a></p>
+</div>
+<h2 style="font-size:22px">More guides</h2>
+<div class="more"><a href="../test-whatsapp-otp-locally/">How to test WhatsApp OTP &amp; notifications locally →</a><a href="../test-whatsapp-webhooks-locally/">How to test WhatsApp webhooks locally →</a></div>
+</main>
+<footer>💬 WAPit · MIT License · Not affiliated with WhatsApp or Meta.</footer>
+</body>
+</html>

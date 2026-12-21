@@ -139,6 +139,19 @@ test('Cloud API: messages, signed inbound webhook and media download', async () 
   assert.equal(file.headers.get('content-type'), 'image/png');
 });
 
+test('Cloud API: uploaded media can be sent by id', async () => {
+  const form = new FormData();
+  form.append('messaging_product', 'whatsapp');
+  form.append('file', new Blob([Buffer.from('%PDF-1.4 test')], { type: 'application/pdf' }), 'report.pdf');
+  const upload = await (await fetch(BASE + '/v21.0/2222/media', { method: 'POST', body: form })).json();
+  assert.ok(upload.id);
+
+  await json('POST', '/v21.0/2222/messages', { to: '6281200000007', type: 'document', document: { id: upload.id, caption: 'Report' } });
+  const { body } = await json('GET', '/wapit/v1/messages?instance=cloud:2222');
+  assert.equal(body[0].media.filename, 'report.pdf');
+  assert.equal(body[0].body, 'Report');
+});
+
 test('failure mode rejects sends', async () => {
   await json('PATCH', '/ui/instances/waha%3Atest', { failMode: true });
   const res = await json('POST', '/api/sendText', { session: 'test', chatId: '6281200000001@c.us', text: 'x' });
