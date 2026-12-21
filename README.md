@@ -164,6 +164,14 @@ curl -X DELETE "http://localhost:3025/wapit/v1/messages?instance=my-app"
 
 See **[docs/api.md](docs/api.md)** for every endpoint.
 
+## Website
+
+The website in `site/` is deployed to GitHub Pages by `.github/workflows/pages.yml`.
+To enable Google Analytics 4 on it, set the repository variable
+`GA_MEASUREMENT_ID` (Settings → Secrets and variables → Actions → Variables) and
+re-run the **Website** workflow. Forks without the variable deploy without
+analytics. The WAPit server and inbox never send analytics.
+
 ## Security
 
 WAPit is a development tool. It accepts any token, stores everything in plain

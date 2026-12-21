@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: cp docs/screenshot.png site/screenshot.png
+      - name: Add Google Analytics (repository variable GA_MEASUREMENT_ID)
+        run: node .github/scripts/inject-analytics.mjs site "${{ vars.GA_MEASUREMENT_ID }}"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
