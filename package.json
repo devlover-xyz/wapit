@@ -1,0 +1,42 @@
+{
+  "name": "wapit",
+  "version": "0.1.0",
+  "description": "Mailpit for WhatsApp: a fake WhatsApp gateway (WAHA, OpenWA, Fonnte, Dripsender, WhatsApp Cloud API) with a web inbox and fake numbers, for local development and testing.",
+  "type": "module",
+  "bin": {
+    "wapit": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "homepage": "https://devlover-xyz.github.io/wapit/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devlover-xyz/wapit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/devlover-xyz/wapit/issues"
+  },
+  "keywords": [
+    "whatsapp",
+    "mailpit",
+    "waha",
+    "fonnte",
+    "whatsapp-cloud-api",
+    "mock",
+    "fake",
+    "testing",
+    "webhook",
+    "development"
+  ],
+  "files": [
+    "server.js",
+    "public/"
+  ]
+}

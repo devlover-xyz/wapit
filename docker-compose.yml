@@ -1,0 +1,18 @@
+# docker compose up -d   →   http://localhost:3025
+services:
+  wapit:
+    image: ghcr.io/devlover-xyz/wapit:latest
+    # build: .            # use this instead to build from source
+    ports:
+      - "3025:3025"
+    volumes:
+      - wapit-data:/data
+    environment:
+      WAPIT_PUBLIC_URL: http://localhost:3025
+      # WAPIT_UI_AUTH: admin:secret
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets webhooks reach apps running on the host
+    restart: unless-stopped
+
+volumes:
+  wapit-data:

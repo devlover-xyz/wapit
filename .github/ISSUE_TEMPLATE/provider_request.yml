@@ -1,0 +1,19 @@
+name: Provider or endpoint request
+description: Ask for a new gateway or a missing endpoint
+labels: [provider]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and endpoint
+      placeholder: e.g. WAHA POST /api/sendLocation
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the official documentation
+  - type: textarea
+    id: details
+    attributes:
+      label: Example request and response

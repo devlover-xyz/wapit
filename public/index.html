@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAPit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<style>
+  :root {
+    --bg: #eae6df; --panel: #fff; --side: #f0f2f5; --line: #e9edef; --text: #111b21; --muted: #667781;
+    --green: #00a884; --green-dark: #008069; --out: #d9fdd3; --in: #fff; --danger: #ea0038; --chat: #efeae2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c1317; --panel: #111b21; --side: #202c33; --line: #222d34; --text: #e9edef; --muted: #8696a0;
+      --out: #005c4b; --in: #202c33; --chat: #0b141a; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 6px; padding: 6px 10px; background: var(--side); color: var(--text); }
+  button.primary { background: var(--green); color: #fff; }
+  button.danger { background: transparent; color: var(--danger); }
+  button.ghost { background: transparent; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 100%; }
+  .app { display: grid; grid-template-columns: 240px 320px 1fr; height: 100vh; }
+  .col { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 56px; background: var(--side); border-bottom: 1px solid var(--line); }
+  .head h1 { font-size: 17px; margin: 0; flex: 1; }
+  .head .grow { flex: 1; min-width: 0; }
+  .list { overflow-y: auto; flex: 1; }
+  .item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover { background: var(--side); }
+  .item.active { background: var(--side); box-shadow: inset 3px 0 var(--green); }
+  .item .main { flex: 1; min-width: 0; }
+  .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; color: #fff; }
+  .b-waha { background: #25d366; } .b-openwa { background: #3b82f6; } .b-fonnte { background: #f59e0b; } .b-dripsender { background: #a855f7; } .b-cloud { background: #0866ff; }
+  .count { background: var(--green); color: #fff; border-radius: 10px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex: none; }
+  .empty { color: var(--muted); padding: 24px; text-align: center; }
+  .chat { display: flex; flex-direction: column; min-height: 0; background: var(--chat); }
+  .msgs { flex: 1; overflow-y: auto; padding: 16px 7%; display: flex; flex-direction: column; gap: 4px; }
+  .bubble { max-width: 65%; padding: 6px 9px 4px; border-radius: 8px; box-shadow: 0 1px .5px rgba(0,0,0,.13); white-space: normal; word-wrap: break-word; position: relative; }
+  .bubble.out { align-self: flex-end; background: var(--out); }
+  .bubble.in { align-self: flex-start; background: var(--in); }
+  .bubble .meta { font-size: 11px; color: var(--muted); text-align: right; margin-top: 2px; display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+  .bubble code, .bubble pre { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  .bubble pre { margin: 4px 0; white-space: pre-wrap; }
+  .bubble a { color: #027eb5; }
+  .tick.read { color: #53bdeb; }
+  .doc { display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.06); border-radius: 6px; padding: 8px; margin-bottom: 4px; text-decoration: none; color: inherit !important; }
+  .bubble img.media { max-width: 100%; border-radius: 6px; display: block; margin-bottom: 4px; }
+  .day { align-self: center; background: var(--panel); color: var(--muted); font-size: 12px; padding: 4px 10px; border-radius: 6px; margin: 8px 0; }
+  .hook { font-size: 11px; margin-top: 3px; }
+  .hook.ok { color: var(--green-dark); } .hook.fail { color: var(--danger); }
+  .raw { display: none; margin-top: 6px; font-size: 11px; max-height: 260px; overflow: auto; background: rgba(0,0,0,.06); padding: 6px; border-radius: 4px; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; }
+  .bubble.show-raw .raw { display: block; }
+  .typing { color: var(--green); font-size: 12.5px; }
+  .composer { display: flex; gap: 8px; padding: 10px 14px; background: var(--side); align-items: flex-end; }
+  .composer textarea { resize: none; max-height: 140px; border-radius: 8px; }
+  .hint { font-size: 11.5px; color: var(--muted); padding: 0 14px 6px; background: var(--side); }
+  .file-chip { font-size: 12px; background: var(--panel); padding: 3px 8px; border-radius: 10px; margin: 0 14px 6px; display: inline-flex; gap: 6px; }
+  dialog { border: 0; border-radius: 10px; padding: 0; width: min(640px, 94vw); background: var(--panel); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  .dlg { padding: 18px 20px; display: grid; gap: 12px; max-height: 86vh; overflow-y: auto; }
+  .dlg h2 { margin: 0; font-size: 17px; }
+  label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  pre.snippet { background: var(--side); padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 0; user-select: all; }
+  .log { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .log details { border-bottom: 1px solid var(--line); padding: 6px 12px; }
+  .log summary { cursor: pointer; }
+  .log pre { white-space: pre-wrap; margin: 6px 0; }
+  .s2 { color: var(--green-dark); } .s4, .s5, .s0 { color: var(--danger); }
+  .warn { background: #fff4e5; color: #8a4b00; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; }
+  @media (prefers-color-scheme: dark) { .warn { background: #3a2a10; color: #ffcf8a; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- instance -->
+  <section class="col">
+    <div class="head"><h1>💬 WAPit</h1><button class="ghost" title="Add instance" onclick="openNewInstance()">＋</button></div>
+    <div class="list" id="instances"></div>
+    <div style="padding:8px;display:grid;gap:6px;border-top:1px solid var(--line)">
+      <button onclick="showLog()">🧾 API &amp; webhook log</button>
+      <button class="danger" onclick="clearAll()">Clear all messages</button>
+    </div>
+  </section>
+
+  <!-- chat list -->
+  <section class="col">
+    <div class="head">
+      <div class="grow"><div class="title" id="instTitle">—</div><div class="sub" id="instSub"></div></div>
+      <button class="ghost" title="Instance settings" id="btnSettings" onclick="openSettings()">⚙️</button>
+    </div>
+    <div style="padding:8px;display:flex;gap:6px;border-bottom:1px solid var(--line)">
+      <input id="search" placeholder="Search number, name or text…" oninput="render()">
+      <button class="primary" style="white-space:nowrap" title="Create a fake number that can message your app" onclick="newFake()">＋ Fake</button>
+    </div>
+    <div class="list" id="chats"></div>
+  </section>
+
+  <!-- chat -->
+  <section class="chat" id="chatPane"></section>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const api = async (method, url, body) => {
+  const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  return r.json().catch(() => ({}));
+};
+
+let S = { instances: [], contacts: {}, messages: [], typing: [], publicUrl: location.origin };
+const hash = new URLSearchParams(location.hash.slice(1));
+let sel = { instance: hash.get('instance') || localStorage.wapitInstance || null, phone: hash.get('phone') || null };
+let seen = JSON.parse(localStorage.wapitSeen || '{}');
+let pendingFile = null;
+let view = 'chat';
+
+const COLORS = ['#e17076', '#7bc862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774', '#5a8fbb'];
+const color = (s) => COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const fmtPhone = (p) => '+' + String(p).replace(/^(\d{2})(\d{3})(\d{4})(\d+)$/, '$1 $2-$3-$4');
+const time = (ts) => new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const day = (ts) => new Date(ts).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const chatKey = (i, p) => `${i}|${p}`;
+
+function wa(text) {
+  let s = esc(text);
+  const blocks = [];
+  s = s.replace(/```([\s\S]*?)```/g, (_, c) => { blocks.push(`<pre>${c}</pre>`); return `\u0000${blocks.length - 1}\u0000`; });
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<b>$2</b>')
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, '$1<i>$2</i>')
+    .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, '$1<s>$2</s>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/\n/g, '<br>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[i]);
+}
+
+async function load() {
+  S = await api('GET', '/ui/state');
+  if (!S.instances.find((i) => i.key === sel.instance)) sel.instance = S.instances[0]?.key || null;
+  history.replaceState(null, '', sel.instance ? '#' + new URLSearchParams({ instance: sel.instance, ...(sel.phone ? { phone: sel.phone } : {}) }) : '#');
+  render();
+}
+
+function chatsOf(key) {
+  const map = {};
+  for (const c of Object.values(S.contacts[key] || {})) map[c.phone] = { phone: c.phone, name: c.name, last: null, unread: 0, created: c.created };
+  for (const m of S.messages) {
+    if (m.instance !== key) continue;
+    const c = (map[m.phone] ||= { phone: m.phone, name: null, last: null, unread: 0 });
+    c.last = m;
+    if (m.direction === 'out' && m.seq > (seen[chatKey(key, m.phone)] || 0)) c.unread++;
+  }
+  return Object.values(map).sort((a, b) => (b.last?.ts || b.created || 0) - (a.last?.ts || a.created || 0));
+}
+
+function render() {
+  const openMsgs = sel.instance && sel.phone ? S.messages.filter((m) => m.instance === sel.instance && m.phone === sel.phone) : [];
+  if (openMsgs.length) { seen[chatKey(sel.instance, sel.phone)] = openMsgs.at(-1).seq; localStorage.wapitSeen = JSON.stringify(seen); }
+  // instance
+  $('#instances').innerHTML = S.instances.length ? S.instances.map((i) => {
+    const unread = chatsOf(i.key).reduce((a, c) => a + c.unread, 0);
+    return `<div class="item ${i.key === sel.instance && view === 'chat' ? 'active' : ''}" onclick="pickInstance('${esc(i.key)}')">
+      <div class="main"><div class="title">${esc(i.name)}</div>
+      <div class="sub"><span class="badge b-${i.provider}">${i.provider}</span> ${fmtPhone(i.number)}${i.failMode ? ' · ⚠️ failing' : ''}</div></div>
+      ${unread ? `<span class="count">${unread}</span>` : ''}</div>`;
+  }).join('') : `<div class="empty">No instances yet.<br><br>An instance is created automatically the first time your app sends a message. You can also add one with ＋.</div>`;
+
+  const total = S.instances.reduce((a, i) => a + chatsOf(i.key).reduce((x, c) => x + c.unread, 0), 0);
+  document.title = (total ? `(${total}) ` : '') + 'WAPit';
+
+  if (view === 'log') return;
+  const inst = S.instances.find((i) => i.key === sel.instance);
+  $('#instTitle').textContent = inst ? inst.name : '—';
+  $('#instSub').innerHTML = inst ? `<span class="badge b-${inst.provider}">${inst.provider}</span> ${fmtPhone(inst.number)} · ${inst.webhooks.length ? '🔗 ' + inst.webhooks.length + ' webhook' + (inst.webhooks.length > 1 ? 's' : '') : 'no webhook'}` : '';
+  $('#btnSettings').style.visibility = inst ? 'visible' : 'hidden';
+
+  const q = $('#search').value.toLowerCase();
+  const chats = inst ? chatsOf(inst.key).filter((c) => !q || c.phone.includes(q) || (c.name || '').toLowerCase().includes(q)
+    || S.messages.some((m) => m.instance === inst.key && m.phone === c.phone && (m.body || '').toLowerCase().includes(q))) : [];
+  $('#chats').innerHTML = chats.length ? chats.map((c) => {
+    const isTyping = S.typing.includes(chatKey(inst.key, c.phone));
+    const preview = isTyping ? '<span class="typing">typing…</span>'
+      : c.last ? esc((c.last.direction === 'in' ? '↩ ' : '') + (c.last.media ? '📎 ' : '') + (c.last.body || c.last.media?.filename || '')).slice(0, 90) : '<i>no messages yet</i>';
+    return `<div class="item ${c.phone === sel.phone ? 'active' : ''}" onclick="pickChat('${c.phone}')">
+      <div class="avatar" style="background:${color(c.phone)}">${esc((c.name || c.phone.slice(-2))[0].toUpperCase())}</div>
+      <div class="main"><div class="row" style="gap:6px"><div class="title">${esc(c.name || fmtPhone(c.phone))}</div>
+        <div class="sub" style="flex:none">${c.last ? time(c.last.ts) : ''}</div></div>
+        <div class="row" style="gap:6px"><div class="sub">${preview}</div>${c.unread ? `<span class="count" style="flex:none">${c.unread}</span>` : ''}</div></div></div>`;
+  }).join('') : `<div class="empty">${inst ? 'No chats yet. Send a message from your app to any number, or create a fake number.' : ''}</div>`;
+
+  renderChat(inst);
+}
+
+function renderChat(inst) {
+  const pane = $('#chatPane');
+  if (!inst || !sel.phone) {
+    pane.innerHTML = `<div class="empty" style="margin:auto;max-width:440px">
+      <div style="font-size:48px">💬</div><h2 style="color:var(--text)">WAPit: your local WhatsApp inbox</h2>
+      Messages your app sends through the WAHA, OpenWA, Fonnte, Dripsender or WhatsApp Cloud API show up here. Nothing is sent to real WhatsApp.<br><br>
+      Open a chat to read it, then reply as the fake number: the reply is delivered to your app's webhook.</div>`;
+    return;
+  }
+  const contact = S.contacts[inst.key]?.[sel.phone] || {};
+  const msgs = S.messages.filter((m) => m.instance === inst.key && m.phone === sel.phone);
+  const last = msgs.at(-1);
+  if (last) { seen[chatKey(inst.key, sel.phone)] = last.seq; localStorage.wapitSeen = JSON.stringify(seen); }
+  const isTyping = S.typing.includes(chatKey(inst.key, sel.phone));
+
+  let lastDay = '';
+  const body = msgs.map((m) => {
+    const d = day(m.ts);
+    const sep = d !== lastDay ? `<div class="day">${d}</div>` : '';
+    lastDay = d;
+    const media = !m.media ? '' : m.type === 'image'
+      ? `<a href="${esc(m.media.url)}" target="_blank"><img class="media" src="${esc(m.media.url)}" alt=""></a>`
+      : `<a class="doc" href="${esc(m.media.url)}" target="_blank"><span style="font-size:26px">📄</span><span><b>${esc(m.media.filename)}</b><br><span class="sub">${esc(m.media.mimetype)}</span></span></a>`;
+    const tick = m.direction === 'out' ? `<span class="tick ${m.status === 'read' ? 'read' : ''}">${m.status === 'sent' ? '✓' : '✓✓'}</span>` : '';
+    const hook = m.direction !== 'in' ? '' : m.webhook?.pending ? '<div class="hook">⏳ delivering webhook…</div>'
+      : !m.webhook?.results?.length ? '<div class="hook fail">⚠️ no webhook configured, so this message did not reach your app</div>'
+      : m.webhook.results.map((r) => `<div class="hook ${r.ok ? 'ok' : 'fail'}">${r.ok ? '✔' : '✖'} webhook ${r.status || 'error'} · ${r.ms} ms${r.ok ? '' : ' · ' + esc(r.response.slice(0, 120))}</div>`).join('');
+    const raw = m.raw || m.webhook ? `<div class="raw">${esc(JSON.stringify(m.direction === 'out' ? m.raw : m.webhook, null, 2))}</div>` : '';
+    return `${sep}<div class="bubble ${m.direction}" ondblclick="this.classList.toggle('show-raw')" title="Double-click to show the raw payload">
+      ${media}${m.body ? `<div>${wa(m.body)}</div>` : ''}${hook}
+      <div class="meta"><span>${m.type !== 'text' ? m.type + ' · ' : ''}${time(m.ts)}</span>${tick}</div>${raw}</div>`;
+  }).join('');
+
+  pane.innerHTML = `
+    <div class="head">
+      <div class="avatar" style="background:${color(sel.phone)}">${esc((contact.name || sel.phone.slice(-2))[0].toUpperCase())}</div>
+      <div class="grow"><div class="title">${esc(contact.name || fmtPhone(sel.phone))}</div>
+        <div class="sub">${isTyping ? '<span class="typing">typing…</span>' : fmtPhone(sel.phone) + ' · ' + msgs.length + (msgs.length === 1 ? ' message' : ' messages')}</div></div>
+      <button class="ghost" title="Rename contact" onclick="renameContact()">✏️</button>
+      <button class="ghost" title="Copy number" onclick="navigator.clipboard.writeText('${sel.phone}')">📋</button>
+      <button class="danger" title="Delete chat" onclick="deleteChat()">🗑</button>
+    </div>
+    <div class="msgs" id="msgs">${body || '<div class="empty">No messages yet. Type below to send an incoming message from this number.</div>'}</div>
+    ${pendingFile ? `<div><span class="file-chip">📎 ${esc(pendingFile.name)} <a href="#" onclick="pendingFile=null;render();return false">✕</a></span></div>` : ''}
+    <div class="composer">
+      <button class="ghost" title="Attach a file" onclick="$('#file').click()">📎</button>
+      <input type="file" id="file" hidden onchange="pickFile(this)">
+      <textarea id="text" rows="1" placeholder="Reply as ${esc(contact.name || fmtPhone(sel.phone))}… (Enter to send, Shift+Enter for a new line)"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();replyNow()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="primary" onclick="replyNow()">Send</button>
+    </div>
+    <div class="hint">Sent as an <b>incoming message</b> to ${inst.webhooks.length ? esc(inst.webhooks.map((h) => h.url).join(', ')) : '<b>(no webhook yet, open ⚙️)</b>'}</div>`;
+  const el = $('#msgs');
+  el.scrollTop = el.scrollHeight;
+  const draft = sessionStorage['draft:' + chatKey(inst.key, sel.phone)];
+  if (draft) $('#text').value = draft;
+  $('#text').addEventListener('input', (e) => sessionStorage['draft:' + chatKey(inst.key, sel.phone)] = e.target.value);
+}
+
+function pickInstance(key) {
+  view = 'chat';
+  sel = { instance: key, phone: null };
+  localStorage.wapitInstance = key;
+  restoreChatCols();
+  render();
+}
+function pickChat(phone) {
+  sel.phone = phone;
+  pendingFile = null;
+  render();
+  api('POST', `/ui/instances/${encodeURIComponent(sel.instance)}/chats/${phone}/read`);
+  setTimeout(() => $('#text')?.focus(), 0);
+}
+function pickFile(input) {
+  const f = input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { pendingFile = { name: f.name, type: f.type, data: r.result }; render(); };
+  r.readAsDataURL(f);
+}
+async function replyNow() {
+  const text = $('#text').value.trim();
+  if (!text && !pendingFile) return;
+  const k = chatKey(sel.instance, sel.phone);
+  $('#text').value = '';
+  delete sessionStorage['draft:' + k];
+  const file = pendingFile;
+  pendingFile = null;
+  await api('POST', `/ui/instances/${encodeURIComponent(sel.instance)}/chats/${sel.phone}/reply`, { text, file });
+}
+async function newFake() {
+  if (!sel.instance) return alert('Select or create an instance first.');
+  const name = prompt('Fake contact name (optional). Leave empty for a random number.\nOr enter "Name | 0812xxxx" to use a specific number.', '');
+  if (name === null) return;
+  const [n, p] = name.split('|').map((s) => s.trim());
+  const c = await api('POST', `/ui/instances/${encodeURIComponent(sel.instance)}/contacts`, { name: n || null, phone: p || null });
+  await load();
+  pickChat(c.phone);
+}
+async function renameContact() {
+  const cur = S.contacts[sel.instance]?.[sel.phone]?.name || '';
+  const name = prompt('Contact name (sent as pushName / notifyName in webhooks):', cur);
+  if (name === null) return;
+  await api('POST', `/ui/instances/${encodeURIComponent(sel.instance)}/contacts`, { phone: sel.phone, name });
+}
+async function deleteChat() {
+  if (!confirm('Delete this chat?')) return;
+  await api('DELETE', `/ui/instances/${encodeURIComponent(sel.instance)}/chats/${sel.phone}`);
+  sel.phone = null;
+}
+async function clearAll() {
+  if (!confirm('Delete all messages and logs in every instance? (Instances and named contacts are kept.)')) return;
+  await api('DELETE', '/ui/messages');
+}
+
+/* ---------- instance & pengaturan ---------- */
+
+const SNIPPET = {
+  waha: (i, u) => `# your app's .env\nWAHA_URL=${u}\nWAHA_SESSION=${i.id}\nWAHA_API_KEY=anything\n\n# Your app can register its webhook with\n# PUT /api/sessions/${i.id} (config.webhooks + hmac),\n# or fill it in above. HMAC: X-Webhook-Hmac (sha512).`,
+  openwa: (i, u) => `OPENWA_URL=${u}\nOPENWA_SESSION=${i.id}\nOPENWA_API_KEY=anything\n\n# Send: POST ${u}/api/sessions/${i.id}/messages/send-text\n# Webhook: header X-OpenWA-Event + X-OpenWA-Signature (sha256=…)`,
+  fonnte: (i, u) => `# Replace https://api.fonnte.com with:\nFONNTE_URL=${u}\n# POST ${u}/send  (header Authorization: <token>)\n# Instance is selected by token: ${i.id}`,
+  dripsender: (i, u) => `DRIPSENDER_URL=${u}/send\n# (or ${u}/dripsender/send)\n# Instance is selected by api_key: ${i.id}`,
+  cloud: (i, u) => `# Replace https://graph.facebook.com with:\nWHATSAPP_GRAPH_URL=${u}\n# POST ${u}/v21.0/${i.id}/messages  (any Bearer token)\n# Webhook: X-Hub-Signature-256 = HMAC-SHA256 with your App Secret (the "secret" field).\n# sent/delivered/read statuses are delivered to the webhook too.`,
+};
+
+function openNewInstance() {
+  dlg(`<h2>New instance</h2>
+    <div class="sub">Usually not needed: instances are created automatically from the session / token / api_key / phone_number_id the first time your app sends a message.</div>
+    <label>Provider<select id="f_provider">
+      <option value="waha">WAHA</option><option value="openwa">OpenWA</option><option value="fonnte">Fonnte</option>
+      <option value="dripsender">Dripsender</option><option value="cloud">WhatsApp Cloud API (official)</option></select></label>
+    <label>ID (WAHA/OpenWA session · Fonnte token · Dripsender api_key · Cloud phone_number_id)<input id="f_id" placeholder="default"></label>
+    <label>Display name<input id="f_name" placeholder="e.g. my-app"></label>
+    <div class="row"><button onclick="dlgClose()">Cancel</button><button class="primary" onclick="createInstance()">Create</button></div>`);
+}
+async function createInstance() {
+  const inst = await api('POST', '/ui/instances', { provider: $('#f_provider').value, id: $('#f_id').value || 'default', name: $('#f_name').value || undefined });
+  dlgClose();
+  await load();
+  if (inst.key) pickInstance(inst.key);
+  openSettings();
+}
+
+function openSettings() {
+  const i = S.instances.find((x) => x.key === sel.instance);
+  if (!i) return;
+  const hooks = i.webhooks.length ? i.webhooks : [{ url: '', secret: '' }];
+  dlg(`<h2><span class="badge b-${i.provider}">${i.provider}</span> ${esc(i.name)}</h2>
+    <div class="row"><label>Display name<input id="s_name" value="${esc(i.name)}"></label>
+      <label>Instance number (fake)<input id="s_number" value="${esc(i.number)}"></label></div>
+    <label>Push name (the instance's WhatsApp profile name)<input id="s_push" value="${esc(i.pushName)}"></label>
+    ${i.provider === 'cloud' ? `<label>WABA ID<input id="s_waba" value="${esc(i.config.wabaId || '')}"></label>` : ''}
+    <div><b>Webhook</b> <span class="sub">called when a fake number replies${i.provider === 'cloud' || i.provider === 'waha' ? ', and for message statuses' : ''}</span></div>
+    <div id="hooks">${hooks.map(hookRow).join('')}</div>
+    <div><button onclick="$('#hooks').insertAdjacentHTML('beforeend', hookRow({}))">＋ webhook</button></div>
+    ${i.provider === 'fonnte' || i.provider === 'dripsender' ? '<div class="warn">The incoming webhook format for Fonnte/Dripsender is a best-effort approximation (JSON). Please open an issue if yours differs.</div>' : ''}
+    <label class="row" style="flex:none;display:flex;color:var(--text)"><input type="checkbox" id="s_fail" style="width:auto;flex:none" ${i.failMode ? 'checked' : ''}> Failure mode: reject every send (to test retries and error handling)</label>
+    <div><b>App configuration</b></div>
+    <pre class="snippet">${esc(SNIPPET[i.provider](i, S.publicUrl))}</pre>
+    <div class="row"><button class="danger" style="flex:none" onclick="deleteInstance()">Delete instance</button><span></span>
+      <button style="flex:none" onclick="dlgClose()">Cancel</button><button class="primary" style="flex:none" onclick="saveSettings()">Save</button></div>`);
+}
+function hookRow(h) {
+  return `<div class="row hook-row" style="margin-bottom:6px">
+    <input class="h_url" style="flex:3" placeholder="http://localhost:8000/webhooks/waha" value="${esc(h.url || '')}">
+    <input class="h_secret" placeholder="secret / HMAC key" value="${esc(h.secret || '')}">
+    <input class="h_events" placeholder="events (empty = all)" value="${esc((h.events || []).join(','))}">
+    <button class="danger" style="flex:none" onclick="this.parentElement.remove()">✕</button></div>`;
+}
+async function saveSettings() {
+  const webhooks = [...document.querySelectorAll('.hook-row')].map((r) => ({
+    url: r.querySelector('.h_url').value.trim(), secret: r.querySelector('.h_secret').value.trim(),
+    events: r.querySelector('.h_events').value.split(',').map((s) => s.trim()).filter(Boolean),
+  })).filter((h) => h.url);
+  await api('PATCH', `/ui/instances/${encodeURIComponent(sel.instance)}`, {
+    name: $('#s_name').value, number: $('#s_number').value, pushName: $('#s_push').value,
+    failMode: $('#s_fail').checked, webhooks, wabaId: $('#s_waba')?.value,
+  });
+  dlgClose();
+}
+async function deleteInstance() {
+  if (!confirm('Delete this instance and all of its chats?')) return;
+  await api('DELETE', `/ui/instances/${encodeURIComponent(sel.instance)}`);
+  sel = { instance: null, phone: null };
+  dlgClose();
+}
+
+function dlg(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); }
+function dlgClose() { $('#dlg').close(); }
+
+/* ---------- log ---------- */
+
+let savedCols = null;
+async function showLog() {
+  view = 'log';
+  render();
+  const rows = await api('GET', '/ui/requests');
+  if (!savedCols) savedCols = $('.app').style.gridTemplateColumns;
+  $('.app').style.gridTemplateColumns = '240px 0 1fr';
+  $('#chatPane').innerHTML = `<div class="head"><div class="grow"><div class="title">API &amp; webhook log</div><div class="sub">${rows.length} latest entries · click one for details</div></div>
+    <button onclick="showLog()">↻</button><button onclick="pickInstance(sel.instance)">✕</button></div>
+    <div class="list log" style="background:var(--panel)">${rows.map((r) => {
+      const st = r.dir === 'webhook' ? (r.results?.length ? r.results.map((x) => x.status).join(',') : 'no webhook') : r.status;
+      const ok = r.dir === 'webhook' ? r.results?.every((x) => x.ok) && r.results.length : r.status < 400;
+      return `<details><summary><span class="sub">${new Date(r.ts).toLocaleTimeString(undefined)}</span>
+        ${r.dir === 'webhook' ? '⬅ webhook' : '➡ API'} <span class="badge b-${r.provider || 'waha'}">${r.provider || '?'}</span>
+        <b>${esc(r.method)} ${esc(r.path)}</b> <span class="${ok ? 's2' : 's4'}">${esc(st)}</span></summary>
+        <pre>${esc(JSON.stringify(r.dir === 'webhook' ? { body: r.body, results: r.results } : { headers: r.headers, body: r.body, response: r.response }, null, 2))}</pre></details>`;
+    }).join('') || '<div class="empty">No requests yet.</div>'}</div>`;
+}
+function restoreChatCols() { if (savedCols !== null) { $('.app').style.gridTemplateColumns = savedCols; savedCols = null; } }
+
+/* ---------- live ---------- */
+
+let timer = null;
+const es = new EventSource('/ui/events');
+es.onmessage = (e) => {
+  const ev = JSON.parse(e.data);
+  if (view === 'log' && ev.type === 'request') return;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const keepText = $('#text')?.value;
+    const focused = document.activeElement?.id === 'text';
+    load().then(() => {
+      if (keepText && $('#text')) $('#text').value = keepText;
+      if (focused) $('#text')?.focus();
+      if (ev.type === 'message' && sel.phone && ev.phone === sel.phone && ev.instance === sel.instance) api('POST', `/ui/instances/${encodeURIComponent(sel.instance)}/chats/${sel.phone}/read`);
+    });
+  }, 80);
+};
+setInterval(() => S.typing.length && load(), 5000);
+load();
+</script>
+</body>
+</html>

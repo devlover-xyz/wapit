@@ -1,0 +1,30 @@
+name: Bug report
+description: WAPit answers differently from the real gateway, or something is broken
+labels: [bug]
+body:
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options: [WAHA, OpenWA, Fonnte, Dripsender, WhatsApp Cloud API, Web UI / other]
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Request your app sent
+      description: Copy it from the API & webhook log in the UI. Remove tokens and real phone numbers.
+      render: json
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the real gateway answers (or should happen)
+  - type: textarea
+    id: actual
+    attributes:
+      label: What WAPit answers (or what happens)
+  - type: input
+    id: version
+    attributes:
+      label: WAPit version
+      description: "`node server.js --version`, or the image tag"

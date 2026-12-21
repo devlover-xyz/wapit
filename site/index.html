@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAPit: Mailpit for WhatsApp</title>
+<meta name="description" content="A fake WhatsApp gateway with a web inbox for local development. Emulates WAHA, OpenWA, Fonnte, Dripsender and the WhatsApp Cloud API. Free and open source.">
+<meta property="og:title" content="WAPit: Mailpit for WhatsApp">
+<meta property="og:description" content="Catch every WhatsApp message your app sends, reply from fake numbers, and test your webhooks without a phone.">
+<meta property="og:image" content="https://devlover-xyz.github.io/wapit/screenshot.png">
+<meta property="og:url" content="https://devlover-xyz.github.io/wapit/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<style>
+  :root {
+    --bg: #0b141a; --bg2: #111b21; --card: #182229; --line: #233138; --text: #e9edef; --muted: #8696a0;
+    --green: #25d366; --green2: #00a884; --out: #005c4b; --in: #202c33; --blue: #53bdeb;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--card); padding: 2px 6px; border-radius: 5px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(11, 20, 26, .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .logo { font-weight: 800; font-size: 20px; color: var(--text); display: flex; gap: 8px; align-items: center; }
+  .logo:hover { text-decoration: none; }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+  nav .links a { color: var(--muted); }
+  nav .links a:hover { color: var(--text); text-decoration: none; }
+  .gh { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); color: var(--text) !important; padding: 6px 12px; border-radius: 8px; }
+
+  header { padding: 88px 0 40px; text-align: center; position: relative; overflow: hidden; }
+  header::before { content: ""; position: absolute; inset: -200px 0 auto; height: 600px; background: radial-gradient(600px 300px at 50% 30%, rgba(37, 211, 102, .16), transparent 70%); pointer-events: none; }
+  .pill { display: inline-block; border: 1px solid var(--line); background: var(--bg2); color: var(--muted); border-radius: 99px; padding: 4px 14px; font-size: 14px; margin-bottom: 22px; }
+  .pill b { color: var(--green); }
+  h1 { font-size: clamp(40px, 6.4vw, 72px); line-height: 1.04; letter-spacing: -.035em; margin: 0 0 20px; }
+  h1 em { font-style: normal; color: var(--green); }
+  .lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--muted); max-width: 720px; margin: 0 auto 34px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 16px; }
+  .btn.primary { background: var(--green); color: #0b141a; }
+  .btn.ghost { border: 1px solid var(--line); color: var(--text); background: var(--bg2); }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+
+  .install { margin: 34px auto 0; max-width: 680px; display: flex; align-items: center; background: #050a0d; border: 1px solid var(--line); border-radius: 12px; padding: 4px 4px 4px 18px; font-family: var(--mono); font-size: 14.5px; text-align: left; }
+  .install span { flex: 1; overflow-x: auto; white-space: nowrap; color: #cfe7d8; padding: 10px 0; }
+  .install span::before { content: "$ "; color: var(--muted); }
+  .copy { background: var(--card); color: var(--text); border: 0; border-radius: 8px; padding: 9px 14px; font: 600 13px/1 -apple-system, sans-serif; cursor: pointer; margin-left: 10px; }
+
+  .shot { margin: 56px auto 0; max-width: 1060px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .02); }
+  .shot .bar { display: flex; gap: 7px; padding: 11px 14px; background: #1b262d; }
+  .shot .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3b4a54; }
+  .shot .bar small { margin-left: 14px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  section { padding: 96px 0 0; }
+  .eyebrow { color: var(--green); font-weight: 700; font-size: 13.5px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px; }
+  h2 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.025em; line-height: 1.1; margin: 0 0 14px; }
+  .sub { color: var(--muted); max-width: 680px; margin: 0 0 40px; }
+
+  /* how it works */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 18px; align-items: stretch; }
+  .node { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .node h3 { margin: 0 0 6px; font-size: 18px; }
+  .node p { margin: 0; color: var(--muted); font-size: 15px; }
+  .node .tag { font-family: var(--mono); font-size: 12px; color: var(--green); margin-bottom: 10px; }
+  .arrows { display: grid; align-content: center; gap: 10px; color: var(--muted); font-family: var(--mono); font-size: 12px; text-align: center; }
+  .arrows b { display: block; color: var(--text); font-size: 22px; line-height: 1; }
+  .bubbles { display: grid; gap: 6px; margin-top: 14px; }
+  .b { max-width: 88%; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; line-height: 1.4; }
+  .b.out { background: var(--out); justify-self: end; }
+  .b.in { background: var(--in); justify-self: start; }
+  .b small { display: block; text-align: right; color: #9fb9b0; font-size: 11px; }
+  .b small .r { color: var(--blue); }
+
+  /* features */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feat { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .feat .ic { font-size: 24px; margin-bottom: 8px; }
+  .feat h3 { margin: 0 0 6px; font-size: 17.5px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* providers */
+  .providers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .prov { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: var(--bg2); }
+  .prov b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .prov span { color: var(--muted); font-size: 13.5px; display: block; }
+  .prov .badge { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; color: #fff; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 26px; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .tablewrap { overflow-x: auto; }
+
+  /* code */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: -1px; }
+  .tab { background: transparent; border: 1px solid transparent; border-bottom: 0; color: var(--muted); padding: 8px 14px; border-radius: 10px 10px 0 0; font: 600 14px/1 -apple-system, sans-serif; cursor: pointer; }
+  .tab.active { background: #050a0d; border-color: var(--line); color: var(--text); }
+  pre { margin: 0; background: #050a0d; border: 1px solid var(--line); border-radius: 0 12px 12px 12px; padding: 18px 20px; overflow-x: auto; font: 13.5px/1.65 var(--mono); color: #cfd8dc; }
+  pre.solo { border-radius: 12px; }
+  .c { color: #6b7d86; } .k { color: #7ee2a8; } .s { color: #f3c98b; }
+  .panel[hidden] { display: none; }
+
+  .final { margin: 110px 0 0; padding: 64px 24px; text-align: center; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(37, 211, 102, .07), transparent); }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .providers { grid-template-columns: 1fr 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .arrows { grid-auto-flow: column; justify-content: center; gap: 30px; }
+    .arrows b { transform: rotate(90deg); }
+    .split { grid-template-columns: 1fr; }
+    nav .links a:not(.gh) { display: none; }
+  }
+  @media (max-width: 560px) { .grid, .providers { grid-template-columns: 1fr; } header { padding-top: 56px; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">💬 WAPit</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#providers">Providers</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">Docs</a>
+      <a class="gh" href="https://github.com/devlover-xyz/wapit">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="pill"><b>Open source</b> · MIT · zero dependencies</div>
+    <h1>Mailpit, but for<br><em>WhatsApp</em>.</h1>
+    <p class="lead">WAPit is a fake WhatsApp gateway for local development. Your app talks to it like it talks to WAHA, Fonnte or the Cloud API. Every message lands in a web inbox, and fake numbers can reply to your webhooks.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Get started →</a>
+      <a class="btn ghost" href="https://github.com/devlover-xyz/wapit">★ Star on GitHub</a>
+    </div>
+    <div class="install">
+      <span id="cmd">docker run -d -p 3025:3025 ghcr.io/devlover-xyz/wapit</span>
+      <button class="copy" data-copy="cmd">Copy</button>
+    </div>
+    <div class="shot">
+      <div class="bar"><i></i><i></i><i></i><small>localhost:3025</small></div>
+      <img src="screenshot.png" alt="WAPit web inbox showing chats captured from a WAHA instance" width="2560" height="1440" loading="eager">
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>A WhatsApp gateway that never leaves your machine.</h2>
+    <p class="sub">Change one URL in your app's config. WAPit answers like the real gateway and keeps every message in an inbox you can read and reply from.</p>
+    <div class="flow">
+      <div class="node">
+        <div class="tag">your app</div>
+        <h3>Sends as usual</h3>
+        <p>Your code still calls <code>POST /api/sendText</code>, <code>/send</code> or <code>/v21.0/…/messages</code>. Only the base URL changes.</p>
+      </div>
+      <div class="arrows"><span><b>→</b>API call</span><span><b>←</b>webhook</span></div>
+      <div class="node">
+        <div class="tag">wapit :3025</div>
+        <h3>Captures &amp; replies</h3>
+        <p>Answers in the provider's format, stores the message, and signs webhooks with the provider's HMAC scheme.</p>
+      </div>
+      <div class="arrows"><span><b>→</b>live inbox</span><span><b>←</b>you reply</span></div>
+      <div class="node">
+        <div class="tag">browser</div>
+        <h3>You test the conversation</h3>
+        <div class="bubbles">
+          <div class="b out">Your OTP is <b>482913</b><small>10:42 <span class="r">✓✓</span></small></div>
+          <div class="b in">Got it, thanks!<small>10:43 · webhook 200</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">Features</div>
+    <h2>Everything you need to test WhatsApp flows.</h2>
+    <p class="sub">Built for teams who send OTPs, order updates, invoices and support chats over WhatsApp, and are tired of testing with their own phones.</p>
+    <div class="grid">
+      <div class="feat"><div class="ic">💬</div><h3>WhatsApp-style inbox</h3><p>Live updates, unread counts, <b>*bold*</b> and <i>_italic_</i> rendering, attachments and a typing indicator, so you see messages the way users will.</p></div>
+      <div class="feat"><div class="ic">🎭</div><h3>Fake numbers that reply</h3><p>Start a chat from any fake number, send text or files, and WAPit delivers a signed webhook in the provider's exact format.</p></div>
+      <div class="feat"><div class="ic">🗂️</div><h3>Many apps, one server</h3><p>Instances are created automatically from each session, token or phone number ID, so every project gets its own inbox.</p></div>
+      <div class="feat"><div class="ic">✓✓</div><h3>Delivery &amp; read receipts</h3><p>Messages go from sent to delivered to read, and status webhooks are delivered for the Cloud API and WAHA.</p></div>
+      <div class="feat"><div class="ic">💥</div><h3>Failure mode</h3><p>Flip a switch to make an instance reject every send, and check that your retries and error messages work.</p></div>
+      <div class="feat"><div class="ic">🧾</div><h3>Request &amp; webhook log</h3><p>See every request your app made, what WAPit answered, every webhook it sent and your app's response. Double-click any message for the raw payload.</p></div>
+      <div class="feat"><div class="ic">🧪</div><h3>REST API for tests</h3><p>Check what was sent and simulate incoming messages from Jest, PHPUnit, Pytest or Playwright.</p></div>
+      <div class="feat"><div class="ic">🔒</div><h3>Optional basic auth</h3><p>Running it on a shared staging box? Protect the UI with a single environment variable.</p></div>
+      <div class="feat"><div class="ic">🪶</div><h3>Tiny and dependency-free</h3><p>One Node.js file, no <code>node_modules</code>. Run it with <code>npx</code>, Docker or plain <code>node</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="providers">
+  <div class="wrap">
+    <div class="eyebrow">Providers</div>
+    <h2>Speaks your gateway's language.</h2>
+    <p class="sub">WAPit emulates the endpoints apps actually use. Missing one? It returns a 404 and logs the call, so you can open an issue or send a pull request.</p>
+    <div class="providers">
+      <div class="prov"><span class="badge" style="background:#25d366">WAHA</span><b>WAHA</b><span>Sessions, sendText, sendFile, typing, HMAC-SHA512 webhooks</span></div>
+      <div class="prov"><span class="badge" style="background:#3b82f6">OpenWA</span><b>OpenWA</b><span>send-text, send-document, media download, signed webhooks</span></div>
+      <div class="prov"><span class="badge" style="background:#f59e0b">Fonnte</span><b>Fonnte</b><span>/send with multiple targets, URL or upload attachments</span></div>
+      <div class="prov"><span class="badge" style="background:#a855f7">Drip</span><b>Dripsender</b><span>/send with text and media_url</span></div>
+      <div class="prov"><span class="badge" style="background:#0866ff">Cloud</span><b>WhatsApp Cloud API</b><span>Text, templates, interactive, media, statuses, X-Hub-Signature-256</span></div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <tr><th>Provider</th><th>Point your app at</th><th>Inbox chosen by</th></tr>
+        <tr><td>WAHA</td><td><code>WAHA_URL=http://localhost:3025</code></td><td><code>session</code></td></tr>
+        <tr><td>OpenWA</td><td><code>http://localhost:3025</code></td><td>session in the URL</td></tr>
+        <tr><td>Fonnte</td><td><code>http://localhost:3025</code> instead of <code>api.fonnte.com</code></td><td><code>Authorization</code> token</td></tr>
+        <tr><td>Dripsender</td><td><code>http://localhost:3025/send</code></td><td><code>api_key</code></td></tr>
+        <tr><td>Cloud API</td><td><code>http://localhost:3025</code> instead of <code>graph.facebook.com</code></td><td><code>phone_number_id</code></td></tr>
+      </table>
+    </div>
+    <p style="margin-top:18px"><a href="https://github.com/devlover-xyz/wapit/blob/main/docs/providers.md">Read the provider guide →</a></p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow">Install</div>
+    <h2>Up and running in a minute.</h2>
+    <p class="sub">Then open <code>http://localhost:3025</code> and point your app's gateway URL at it.</p>
+    <div class="split">
+      <div>
+        <div class="tabs">
+          <button class="tab active" data-tab="docker">Docker</button>
+          <button class="tab" data-tab="compose">Compose</button>
+          <button class="tab" data-tab="node">Node.js</button>
+        </div>
+        <pre class="panel" id="docker"><span class="k">docker</span> run -d --name wapit \
+  -p 3025:3025 \
+  -v wapit-data:/data \
+  ghcr.io/devlover-xyz/wapit</pre>
+        <pre class="panel" id="compose" hidden><span class="k">services</span>:
+  <span class="k">wapit</span>:
+    <span class="k">image</span>: <span class="s">ghcr.io/devlover-xyz/wapit:latest</span>
+    <span class="k">ports</span>: [<span class="s">"3025:3025"</span>]
+    <span class="k">volumes</span>: [<span class="s">"wapit-data:/data"</span>]
+    <span class="k">extra_hosts</span>: [<span class="s">"host.docker.internal:host-gateway"</span>]
+<span class="k">volumes</span>:
+  <span class="k">wapit-data</span>:</pre>
+        <pre class="panel" id="node" hidden><span class="c"># Node 20+, no install step</span>
+<span class="k">npx</span> github:devlover-xyz/wapit
+
+<span class="c"># or from source</span>
+<span class="k">git</span> clone https://github.com/devlover-xyz/wapit
+<span class="k">cd</span> wapit && <span class="k">npm</span> start</pre>
+      </div>
+      <div>
+        <div class="tabs"><button class="tab active" style="cursor:default">.env of your app</button></div>
+        <pre><span class="c"># WAHA</span>
+<span class="k">WAHA_URL</span>=<span class="s">http://localhost:3025</span>
+<span class="k">WAHA_SESSION</span>=<span class="s">my-app</span>
+
+<span class="c"># …or the official Cloud API</span>
+<span class="k">WHATSAPP_GRAPH_URL</span>=<span class="s">http://localhost:3025</span>
+<span class="k">WHATSAPP_PHONE_NUMBER_ID</span>=<span class="s">109876543210</span>
+
+<span class="c"># optional: protect the UI</span>
+<span class="k">WAPIT_UI_AUTH</span>=<span class="s">admin:secret</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="testing">
+  <div class="wrap">
+    <div class="eyebrow">Automated tests</div>
+    <h2>Check WhatsApp messages in your test suite.</h2>
+    <p class="sub">Use the REST API to assert on what your app sent and to simulate customers replying, with no phone and no real gateway.</p>
+    <pre class="solo"><span class="c">// Vitest / Jest</span>
+<span class="k">test</span>(<span class="s">'sends the OTP by WhatsApp'</span>, <span class="k">async</span> () => {
+  <span class="k">await</span> requestOtp(<span class="s">'081234567890'</span>);
+
+  <span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'http://localhost:3025/wapit/v1/messages?instance=my-app&amp;phone=081234567890'</span>);
+  <span class="k">const</span> [message] = <span class="k">await</span> res.json();
+
+  expect(message.body).toMatch(<span class="s">/Your OTP is \d{6}/</span>);
+});
+
+<span class="c">// Simulate a customer writing back: delivered to your webhook, signed</span>
+<span class="k">await</span> fetch(<span class="s">'http://localhost:3025/wapit/v1/inbound'</span>, {
+  method: <span class="s">'POST'</span>,
+  headers: { <span class="s">'content-type'</span>: <span class="s">'application/json'</span> },
+  body: JSON.stringify({ instance: <span class="s">'waha:my-app'</span>, phone: <span class="s">'6281234567890'</span>, text: <span class="s">'STOP'</span> }),
+});</pre>
+    <p style="margin-top:18px"><a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">REST API reference →</a></p>
+  </div>
+</section>
+
+<div class="final">
+  <h2>Stop testing WhatsApp on your own phone.</h2>
+  <p class="sub" style="margin:0 auto 28px">WAPit is free and open source under the MIT license. Contributions, provider fixes and new gateways are welcome.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/devlover-xyz/wapit">View on GitHub</a>
+    <a class="btn ghost" href="https://github.com/devlover-xyz/wapit/blob/main/CONTRIBUTING.md">Contribute</a>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>💬 WAPit · MIT License · by <a href="https://github.com/devlover-xyz">devlover-xyz</a></span>
+    <span>Not affiliated with WhatsApp, Meta, Mailpit or any gateway provider.</span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent);
+    btn.textContent = 'Copied!';
+    setTimeout(() => (btn.textContent = 'Copy'), 1500);
+  }));
+  document.querySelectorAll('.tab[data-tab]').forEach((tab) => tab.addEventListener('click', () => {
+    const group = tab.parentElement;
+    group.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+    group.parentElement.querySelectorAll('.panel').forEach((p) => (p.hidden = p.id !== tab.dataset.tab));
+  }));
+</script>
+</body>
+</html>
