@@ -5,7 +5,8 @@
 <h1 align="center">WAPit</h1>
 
 <p align="center">
-  <b>Mailpit for WhatsApp.</b> A fake WhatsApp gateway with a web inbox, for local development and testing.
+  <b>Mailpit for WhatsApp.</b> A fake WhatsApp API gateway with a web inbox, for local development and testing.<br>
+  Mock WAHA, the WhatsApp Cloud API, Fonnte, OpenWA and Dripsender. Test OTPs, notifications and webhooks without a phone.
 </p>
 
 <p align="center">

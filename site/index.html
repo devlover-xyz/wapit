@@ -3,13 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WAPit: Mailpit for WhatsApp</title>
-<meta name="description" content="A fake WhatsApp gateway with a web inbox for local development. Emulates WAHA, OpenWA, Fonnte, Dripsender and the WhatsApp Cloud API. Free and open source.">
+<title>WAPit: Mailpit for WhatsApp · Fake WhatsApp API for local development &amp; testing</title>
+<meta name="description" content="Test WhatsApp messages and webhooks locally without a phone. WAPit is a free, open-source fake WhatsApp API gateway with a web inbox that emulates WAHA, the WhatsApp Cloud API, Fonnte, OpenWA and Dripsender.">
+<meta name="keywords" content="WhatsApp API mock, fake WhatsApp API, WhatsApp webhook testing, WhatsApp Cloud API sandbox, test WhatsApp locally, WAHA mock, Fonnte mock, WhatsApp gateway emulator, Mailpit for WhatsApp, WhatsApp OTP testing">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="devlover-xyz">
+<meta name="theme-color" content="#0b141a">
+<link rel="canonical" href="https://devlover-xyz.github.io/wapit/">
+<link rel="sitemap" type="application/xml" href="https://devlover-xyz.github.io/wapit/sitemap.xml">
+<!-- Google Search Console: paste your verification tag here, e.g. <meta name="google-site-verification" content="…"> -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WAPit">
 <meta property="og:title" content="WAPit: Mailpit for WhatsApp">
-<meta property="og:description" content="Catch every WhatsApp message your app sends, reply from fake numbers, and test your webhooks without a phone.">
-<meta property="og:image" content="https://devlover-xyz.github.io/wapit/screenshot.png">
+<meta property="og:description" content="Catch every WhatsApp message your app sends, reply from fake numbers, and test your webhooks without a phone. Free and open source.">
+<meta property="og:image" content="https://devlover-xyz.github.io/wapit/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="WAPit: Mailpit for WhatsApp, a fake WhatsApp API gateway with a web inbox">
 <meta property="og:url" content="https://devlover-xyz.github.io/wapit/">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="WAPit: Mailpit for WhatsApp">
+<meta name="twitter:description" content="A fake WhatsApp API gateway with a web inbox. Test messages and webhooks locally. Free and open source.">
+<meta name="twitter:image" content="https://devlover-xyz.github.io/wapit/og.png">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "WAPit",
+  "alternateName": "Mailpit for WhatsApp",
+  "description": "Fake WhatsApp API gateway with a web inbox for local development and testing. Emulates WAHA, OpenWA, Fonnte, Dripsender and the WhatsApp Cloud API.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS, Windows (Node.js 20+ or Docker)",
+  "url": "https://devlover-xyz.github.io/wapit/",
+  "downloadUrl": "https://github.com/devlover-xyz/wapit",
+  "softwareVersion": "0.1.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+   "@type": "Offer",
+   "price": "0",
+   "priceCurrency": "USD"
+  },
+  "image": "https://devlover-xyz.github.io/wapit/og.png",
+  "screenshot": "https://devlover-xyz.github.io/wapit/screenshot.png",
+  "author": {
+   "@type": "Organization",
+   "name": "devlover-xyz",
+   "url": "https://github.com/devlover-xyz"
+  },
+  "codeRepository": "https://github.com/devlover-xyz/wapit",
+  "programmingLanguage": "JavaScript",
+  "keywords": "WhatsApp API mock, fake WhatsApp gateway, WhatsApp webhook testing, WhatsApp Cloud API sandbox, WAHA mock, Fonnte mock, Mailpit for WhatsApp"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+   {
+    "@type": "Question",
+    "name": "How do I test WhatsApp messages without a real phone?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Run WAPit locally and point your app's WhatsApp gateway URL at it. Messages your app sends appear in a WhatsApp-style web inbox instead of being delivered to a phone, and fake numbers can reply to your webhooks."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Is WAPit a WhatsApp Cloud API sandbox?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "WAPit emulates the WhatsApp Cloud API endpoints most apps use (messages, templates, media and status webhooks signed with X-Hub-Signature-256), so you can develop and test locally without a Meta test number."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Can I mock WAHA, Fonnte, OpenWA or Dripsender?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Yes. WAPit imitates the HTTP APIs of WAHA, OpenWA, Fonnte and Dripsender. Change the gateway base URL in your app, and every call is captured in the inbox."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "How do I test WhatsApp webhooks locally?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Set your webhook URL in the instance settings, then reply from the inbox or call POST /wapit/v1/inbound. WAPit sends the webhook in the provider's own format and signs it with the provider's HMAC scheme."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Can I use WAPit in automated tests and CI?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Yes. The REST API lets you check which WhatsApp messages your app sent and simulate incoming messages from Jest, Vitest, PHPUnit, Pytest or Playwright. It runs as a Docker image in CI."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Is WAPit free?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Yes. WAPit is open source under the MIT license, has zero dependencies and runs anywhere Node.js 20+ or Docker runs."
+    }
+   }
+  ]
+ }
+]
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
 <style>
   :root {
@@ -106,6 +208,10 @@
   .c { color: #6b7d86; } .k { color: #7ee2a8; } .s { color: #f3c98b; }
   .panel[hidden] { display: none; }
 
+  .faq { display: grid; gap: 10px; margin-top: 30px; }
+  .faq details { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+  .faq p { color: var(--muted); margin: 10px 0 0; }
   .final { margin: 110px 0 0; padding: 64px 24px; text-align: center; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(37, 211, 102, .07), transparent); }
   footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -132,6 +238,7 @@
       <a href="#features">Features</a>
       <a href="#providers">Providers</a>
       <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
       <a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">Docs</a>
       <a class="gh" href="https://github.com/devlover-xyz/wapit">
         <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -156,7 +263,7 @@
     </div>
     <div class="shot">
       <div class="bar"><i></i><i></i><i></i><small>localhost:3025</small></div>
-      <img src="screenshot.png" alt="WAPit web inbox showing chats captured from a WAHA instance" width="2560" height="1440" loading="eager">
+      <img src="screenshot.png" alt="WAPit web inbox: WhatsApp messages captured from a WAHA instance, with fake numbers replying to webhooks" width="2560" height="1440" loading="eager">
     </div>
   </div>
 </header>
@@ -306,6 +413,21 @@
   body: JSON.stringify({ instance: <span class="s">'waha:my-app'</span>, phone: <span class="s">'6281234567890'</span>, text: <span class="s">'STOP'</span> }),
 });</pre>
     <p style="margin-top:18px"><a href="https://github.com/devlover-xyz/wapit/blob/main/docs/api.md">REST API reference →</a></p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">FAQ</div>
+    <h2>Questions developers ask.</h2>
+    <div class="faq">
+      <details><summary>How do I test WhatsApp messages without a real phone?</summary><p>Run WAPit locally and point your app&#x27;s WhatsApp gateway URL at it. Messages your app sends appear in a WhatsApp-style web inbox instead of being delivered to a phone, and fake numbers can reply to your webhooks.</p></details>
+      <details><summary>Is WAPit a WhatsApp Cloud API sandbox?</summary><p>WAPit emulates the WhatsApp Cloud API endpoints most apps use (messages, templates, media and status webhooks signed with X-Hub-Signature-256), so you can develop and test locally without a Meta test number.</p></details>
+      <details><summary>Can I mock WAHA, Fonnte, OpenWA or Dripsender?</summary><p>Yes. WAPit imitates the HTTP APIs of WAHA, OpenWA, Fonnte and Dripsender. Change the gateway base URL in your app, and every call is captured in the inbox.</p></details>
+      <details><summary>How do I test WhatsApp webhooks locally?</summary><p>Set your webhook URL in the instance settings, then reply from the inbox or call POST /wapit/v1/inbound. WAPit sends the webhook in the provider&#x27;s own format and signs it with the provider&#x27;s HMAC scheme.</p></details>
+      <details><summary>Can I use WAPit in automated tests and CI?</summary><p>Yes. The REST API lets you check which WhatsApp messages your app sent and simulate incoming messages from Jest, Vitest, PHPUnit, Pytest or Playwright. It runs as a Docker image in CI.</p></details>
+      <details><summary>Is WAPit free?</summary><p>Yes. WAPit is open source under the MIT license, has zero dependencies and runs anywhere Node.js 20+ or Docker runs.</p></details>
+    </div>
   </div>
 </section>
 
