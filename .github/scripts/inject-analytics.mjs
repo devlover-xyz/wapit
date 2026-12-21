@@ -19,7 +19,7 @@ const snippet = `<!-- Google Analytics -->
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', '${id}');
-  // Events: copying the install command, and clicks to GitHub / Docker / docs.
+  // Events: copying the install command, and clicks to GitHub / Docker image / docs.
   document.addEventListener('click', function (e) {
     var copy = e.target.closest('[data-copy]');
     if (copy) gtag('event', 'copy_install_command');
@@ -27,8 +27,9 @@ const snippet = `<!-- Google Analytics -->
     if (!a || a.host === location.host) return;
     var kind = /github\\.com\\/devlover-xyz\\/wapit\\/(blob|tree)\\//.test(a.href) ? 'docs'
       : /github\\.com\\/devlover-xyz\\/wapit/.test(a.href) ? 'github'
-      : /ghcr\\.io|pkgs\\/container/.test(a.href) ? 'docker' : 'outbound';
-    gtag('event', 'click_' + kind, { link_url: a.href, link_text: (a.textContent || '').trim().slice(0, 80) });
+      : /ghcr\\.io|pkgs\\/container/.test(a.href) ? 'docker' : null;
+    // Other outbound links are already tracked by GA4 enhanced measurement.
+    if (kind) gtag('event', 'click_' + kind, { link_url: a.href, link_text: (a.textContent || '').trim().slice(0, 80) });
   });
 </script>
 `;

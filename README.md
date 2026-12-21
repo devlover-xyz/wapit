@@ -167,10 +167,9 @@ See **[docs/api.md](docs/api.md)** for every endpoint.
 ## Website
 
 The website in `site/` is deployed to GitHub Pages by `.github/workflows/pages.yml`.
-To enable Google Analytics 4 on it, set the repository variable
-`GA_MEASUREMENT_ID` (Settings → Secrets and variables → Actions → Variables) and
-re-run the **Website** workflow. Forks without the variable deploy without
-analytics. The WAPit server and inbox never send analytics.
+The official site uses Google Analytics 4. Forks deploy without analytics,
+unless they set their own `GA_MEASUREMENT_ID` repository variable
+(Settings → Secrets and variables → Actions → Variables). The WAPit server and inbox never send analytics.
 
 ## Security
 
