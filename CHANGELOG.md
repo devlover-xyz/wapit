@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Homebrew formula, with a background service for `brew services`.
 - Website guides: testing WhatsApp OTPs locally, testing webhooks locally, and a Cloud API mock server.
 
 ### Fixed

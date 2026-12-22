@@ -74,6 +74,17 @@ volumes:
 Images are published for `linux/amd64` and `linux/arm64`. Tags: `latest`
 (latest release), `edge` (main branch), and `X.Y.Z` / `X.Y` for each release.
 
+### Homebrew (macOS and Linux)
+
+```bash
+brew tap devlover-xyz/wapit https://github.com/devlover-xyz/wapit
+brew install devlover-xyz/wapit/wapit
+brew services start devlover-xyz/wapit/wapit
+```
+
+WAPit then runs in the background and starts at login. The service listens on
+`127.0.0.1` only and keeps its data in `$(brew --prefix)/var/wapit`.
+
 ### Node.js
 
 Requires Node 20 or newer.
