@@ -2,9 +2,10 @@ class Wapit < Formula
   desc "Fake WhatsApp API gateway with a web inbox, for local development"
   homepage "https://devlover-xyz.github.io/wapit/"
   url "https://github.com/devlover-xyz/wapit.git",
-      revision: "eda838d2da6fd66c887b8008117e7124a7803697"
+      revision: "d199ba1b61117065c714bebbd530e26cc5a61f2a"
   version "0.1.0"
   license "MIT"
+  revision 1
   head "https://github.com/devlover-xyz/wapit.git", branch: "main"
 
   depends_on "node@22"
