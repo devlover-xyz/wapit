@@ -85,7 +85,7 @@
     <div class="list" id="instances"></div>
     <div style="padding:8px;display:grid;gap:6px;border-top:1px solid var(--line)">
       <button onclick="showLog()">🧾 API &amp; webhook log</button>
-      <button class="danger" onclick="clearAll()">Clear all messages</button>
+      <button class="danger" title="Delete the messages and logs of every instance" onclick="clearAll()">Clear all instances' messages</button>
     </div>
   </section>
 
@@ -98,6 +98,7 @@
     <div style="padding:8px;display:flex;gap:6px;border-bottom:1px solid var(--line)">
       <input id="search" placeholder="Search number, name or text…" oninput="render()">
       <button class="primary" style="white-space:nowrap" title="Create a fake number that can message your app" onclick="newFake()">＋ Fake</button>
+      <button class="danger" style="white-space:nowrap" title="Delete every chat in this instance" id="btnClearChats" onclick="clearChats()">Clear all</button>
     </div>
     <div class="list" id="chats"></div>
   </section>
@@ -182,6 +183,8 @@ function render() {
   $('#instTitle').textContent = inst ? inst.name : '—';
   $('#instSub').innerHTML = inst ? `<span class="badge b-${inst.provider}">${inst.provider}</span> ${fmtPhone(inst.number)} · ${inst.webhooks.length ? '🔗 ' + inst.webhooks.length + ' webhook' + (inst.webhooks.length > 1 ? 's' : '') : 'no webhook'}` : '';
   $('#btnSettings').style.visibility = inst ? 'visible' : 'hidden';
+
+  $('#btnClearChats').hidden = !inst || !chatsOf(inst.key).length;
 
   const q = $('#search').value.toLowerCase();
   const chats = inst ? chatsOf(inst.key).filter((c) => !q || c.phone.includes(q) || (c.name || '').toLowerCase().includes(q)
@@ -309,6 +312,18 @@ async function deleteChat() {
   if (!confirm('Delete this chat?')) return;
   await api('DELETE', `/ui/instances/${encodeURIComponent(sel.instance)}/chats/${sel.phone}`);
   sel.phone = null;
+  pendingFile = null;
+  await load();
+}
+async function clearChats() {
+  const inst = S.instances.find((i) => i.key === sel.instance);
+  if (!inst) return;
+  const n = chatsOf(inst.key).length;
+  if (!confirm(`Delete all ${n} chat${n === 1 ? '' : 's'} in "${inst.name}", including named contacts? Other instances are not affected.`)) return;
+  await api('DELETE', `/ui/instances/${encodeURIComponent(inst.key)}/chats`);
+  sel.phone = null;
+  pendingFile = null;
+  await load();
 }
 async function clearAll() {
   if (!confirm('Delete all messages and logs in every instance? (Instances and named contacts are kept.)')) return;

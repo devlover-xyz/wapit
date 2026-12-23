@@ -7,10 +7,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Web inbox: **Clear all** button to delete every chat of the open instance.
 - Homebrew formula, with a background service for `brew services`.
 - Website guides: testing WhatsApp OTPs locally, testing webhooks locally, and a Cloud API mock server.
 
 ### Fixed
+- Web inbox: deleting a single chat had no effect.
 - Cloud API: media uploaded with `POST /{version}/{phone_number_id}/media` can now be sent by `id`.
 
 ## [0.1.0] - 2026-12-21

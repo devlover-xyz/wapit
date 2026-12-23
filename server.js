@@ -546,7 +546,7 @@ uiRoute('POST', /^\/ui\/instances$/, (_, b) => {
   const inst = instance(b.provider, b.id, b.name);
   return inst;
 });
-uiRoute('PATCH', /^\/ui\/instances\/(.+)$/, (m, b) => {
+uiRoute('PATCH', /^\/ui\/instances\/([^/]+)$/, (m, b) => {
   const inst = state.instances[decodeURIComponent(m[1])];
   if (!inst) return [404, {}];
   for (const k of ['name', 'pushName', 'failMode']) if (b[k] !== undefined) inst[k] = b[k];
@@ -556,7 +556,8 @@ uiRoute('PATCH', /^\/ui\/instances\/(.+)$/, (m, b) => {
   broadcast({ type: 'instance' });
   return inst;
 });
-uiRoute('DELETE', /^\/ui\/instances\/(.+)$/, (m) => {
+// [^/]+ and not .+, which would also swallow DELETE …/chats and …/chats/{phone}.
+uiRoute('DELETE', /^\/ui\/instances\/([^/]+)$/, (m) => {
   const key = decodeURIComponent(m[1]);
   delete state.instances[key];
   delete state.contacts[key];
@@ -573,7 +574,14 @@ uiRoute('POST', /^\/ui\/instances\/(.+)\/contacts$/, (m, b) => {
   broadcast({ type: 'contact' });
   return c;
 });
-uiRoute('DELETE', /^\/ui\/instances\/(.+)\/chats\/(\d+)$/, (m) => {
+uiRoute('DELETE', /^\/ui\/instances\/([^/]+)\/chats$/, (m) => {
+  const key = decodeURIComponent(m[1]);
+  state.messages = state.messages.filter((x) => x.instance !== key);
+  delete state.contacts[key];
+  broadcast({ type: 'message' });
+  return {};
+});
+uiRoute('DELETE', /^\/ui\/instances\/([^/]+)\/chats\/(\d+)$/, (m) => {
   const key = decodeURIComponent(m[1]);
   state.messages = state.messages.filter((x) => !(x.instance === key && x.phone === m[2]));
   delete state.contacts[key]?.[m[2]];

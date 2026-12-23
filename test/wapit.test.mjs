@@ -159,6 +159,31 @@ test('failure mode rejects sends', async () => {
   await json('PATCH', '/ui/instances/waha%3Atest', { failMode: false });
 });
 
+test('web UI: delete one chat, then clear every chat of one instance', async () => {
+  const send = (session, n) => json('POST', '/api/sendText', { session, chatId: `62812000001${n}@c.us`, text: 'x' });
+  for (const n of ['01', '02', '03']) await send('del', n);
+  await send('keep', '01');
+  await json('POST', '/ui/instances/waha%3Adel/contacts', { phone: '6281200000103', name: 'Named' });
+  const phones = async (key) => {
+    const { body } = await json('GET', '/ui/state');
+    assert.ok(body.instances.some((i) => i.key === key), `${key} still exists`);
+    const inMessages = body.messages.filter((x) => x.instance === key).map((x) => x.phone).sort();
+    assert.deepEqual(Object.keys(body.contacts[key] || {}).sort(), inMessages);
+    return inMessages;
+  };
+
+  assert.equal((await json('DELETE', '/ui/instances/waha%3Adel/chats/6281200000101')).status, 200);
+  assert.deepEqual(await phones('waha:del'), ['6281200000102', '6281200000103']);
+
+  assert.equal((await json('DELETE', '/ui/instances/waha%3Adel/chats')).status, 200);
+  assert.deepEqual(await phones('waha:del'), []);
+  assert.deepEqual(await phones('waha:keep'), ['6281200000101']);
+
+  await json('DELETE', '/ui/instances/waha%3Adel');
+  const { body } = await json('GET', '/ui/state');
+  assert.ok(!body.instances.some((i) => i.key === 'waha:del'));
+});
+
 test('unknown endpoints return 404 and are logged', async () => {
   const res = await json('POST', '/api/somethingNew', {});
   assert.equal(res.status, 404);
